@@ -2,7 +2,7 @@ services:
   monitor:
     build: .
     ports:
-      - "8090:8090"
+      - "9090:8090"
     volumes:
       - ./data:/data
     environment:

@@ -4,466 +4,738 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>API 价格监控</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#f0f2f5;color:#1f2937;font-size:14px}
 .app{max-width:1600px;margin:0 auto;padding:16px}
 
-/* Header */
-header{background:linear-gradient(135deg,#1e3a5f,#2563eb);color:#fff;padding:20px 28px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+header{background:linear-gradient(135deg,#1e3a5f,#2563eb);color:#fff;padding:20px 28px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;box-shadow:0 4px 12px rgba(0,0,0,.15);flex-wrap:wrap;gap:12px}
 header h1{font-size:22px;font-weight:600;letter-spacing:-.5px}
-.header-controls{display:flex;align-items:center;gap:12px}
-.header-controls select{padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;font-size:13px;cursor:pointer}
-.header-controls select option{color:#333;background:#fff}
+.hc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hc select{padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;font-size:13px;cursor:pointer}
+.hc select option{color:#333;background:#fff}
+.hc label{font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+.hc input[type="checkbox"]{accent-color:#60a5fa}
+
 .btn{padding:8px 18px;border-radius:8px;border:none;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s}
 .btn-light{background:rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(4px)}
 .btn-light:hover{background:rgba(255,255,255,.35)}
 .btn-primary{background:#2563eb;color:#fff}
 .btn-primary:hover{background:#1d4ed8}
+.btn-outline{background:#fff;color:#374151;border:1px solid #d1d5db}
+.btn-outline:hover{background:#f9fafb}
 .btn-danger{background:#ef4444;color:#fff;padding:4px 12px;font-size:12px}
 .btn-danger:hover{background:#dc2626}
 .btn-sm{padding:4px 12px;font-size:12px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 
-/* Site status bar */
 .status-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .status-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:13px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.status-dot.ok{background:#22c55e}
-.status-dot.err{background:#ef4444}
-.status-dot.primary{background:#2563eb}
-.status-chip .label{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status-dot.ok{background:#22c55e}.status-dot.err{background:#ef4444}.status-dot.primary{background:#2563eb}
 
-/* Tabs */
-.tabs{display:flex;gap:4px;margin-bottom:16px}
-.tab{padding:10px 24px;border-radius:8px 8px 0 0;border:none;background:#e5e7eb;color:#6b7280;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:10px 24px;border-radius:8px 8px 0 0;border:none;background:#e5e7eb;color:#6b7280;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-block}
 .tab.active{background:#fff;color:#1f2937;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
 
-/* Cards */
 .card{background:#fff;border-radius:0 12px 12px 12px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:16px}
 .card h2{font-size:16px;font-weight:600;margin-bottom:16px;color:#374151}
 
-/* Tables */
-.table-wrap{overflow-x:auto;max-height:calc(100vh - 280px);overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px}
-table{width:100%;border-collapse:collapse;font-size:13px}
+.table-wrap{overflow-x:auto;max-height:calc(100vh - 300px);overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:auto}
 thead{position:sticky;top:0;z-index:2}
-th{background:#f9fafb;border-bottom:2px solid #e5e7eb;padding:10px 12px;text-align:center;font-weight:600;white-space:nowrap;color:#374151}
-td{border-bottom:1px solid #f3f4f6;padding:8px 12px;text-align:center;white-space:nowrap}
-tbody tr:hover{background:#f8fafc}
-th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:inherit;min-width:200px}
-thead th:first-child{z-index:3}
+th{background:#f9fafb;border-bottom:2px solid #e5e7eb;padding:10px 14px;text-align:center;font-weight:600;white-space:nowrap;color:#374151}
+td{border-bottom:1px solid #f3f4f6;padding:8px 14px;text-align:center;vertical-align:middle}
+tbody tr:nth-child(even){background:#fafbfc}
+tbody tr:hover{background:#f1f5f9}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1;min-width:140px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td:first-child{background:#fff;border-right:1px solid #e5e7eb;box-shadow:2px 0 4px rgba(0,0,0,.04)}
+tbody tr:nth-child(even) td:first-child{background:#fafbfc}
+tbody tr:hover td:first-child{background:#f1f5f9}
+thead th:first-child{z-index:3;background:#f9fafb;border-right:1px solid #e5e7eb;box-shadow:2px 0 4px rgba(0,0,0,.04)}
 
-/* Cell colors */
 .cell-cheaper{background:#fef2f2!important;color:#991b1b}
 .cell-expensive{background:#f0fdf4!important;color:#166534}
 .cell-primary{background:#eff6ff!important}
 .cell-nodata{background:#f9fafb!important;color:#9ca3af}
 .cell-warn{background:#fffbeb!important;color:#92400e}
+.cell-changed{background:#fefce8!important}
+.cell-added{background:#ecfdf5!important;color:#065f46}
+.cell-removed{background:#fef2f2!important;color:#991b1b;text-decoration:line-through;opacity:.6}
 
-/* Model cell */
-.model-cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}
-.model-cell .main{font-weight:500;font-size:13px}
-.model-cell .sub{font-size:11px;color:#6b7280}
+.mc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:130px}
+.mc .val{font-weight:600;font-size:13px;font-family:"SF Mono",Monaco,Consolas,monospace}
+.mc .sub{font-size:11px;color:#6b7280}
+.mc .diff-old{font-size:11px;color:#9ca3af;text-decoration:line-through}
+.mc .diff-new{font-weight:600;font-size:13px;font-family:"SF Mono",Monaco,Consolas,monospace}
+.mc .diff-dir{font-size:12px;font-weight:600}
+.mc .diff-dir.up{color:#dc2626}.mc .diff-dir.down{color:#16a34a}
 
-/* Search */
-.search-bar{margin-bottom:12px;display:flex;gap:8px;align-items:center}
-.search-bar input{padding:8px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;width:300px;outline:none;transition:border .2s}
-.search-bar input:focus{border-color:#2563eb}
-.search-bar .count{font-size:12px;color:#9ca3af}
+.model-name{font-weight:600;font-family:"SF Mono",Monaco,Consolas,monospace;font-size:12.5px;color:#1e293b;word-break:break-all;white-space:normal;line-height:1.4;cursor:pointer;transition:color .15s}
+.model-name:hover{color:#2563eb;text-decoration:underline}
+.model-vendor{font-size:11px;color:#94a3b8;font-weight:400;font-family:-apple-system,sans-serif;margin-top:2px}
 
-/* Site management */
+.rank{font-size:10px;padding:1px 6px;border-radius:4px;font-weight:700;margin-top:3px;display:inline-block}
+.rank-1{background:#fef3c7;color:#92400e}
+.rank-2{background:#f1f5f9;color:#475569}
+.rank-3{background:#fed7aa;color:#9a3412}
+.rank-other{background:#f3f4f6;color:#9ca3af}
+
+.toolbar{margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar input[type="text"]{padding:8px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;width:280px;outline:none;transition:border .2s}
+.toolbar input[type="text"]:focus{border-color:#2563eb}
+.toolbar .info{font-size:12px;color:#9ca3af}
+.toolbar label{font-size:12px;color:#6b7280;display:flex;align-items:center;gap:4px;cursor:pointer}
+.diff-summary{font-size:12px;color:#d97706;font-weight:500;padding:2px 10px;background:#fffbeb;border-radius:12px}
+
 .site-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:#f9fafb;border-radius:8px}
 .site-form input[type="text"]{padding:8px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;outline:none}
 .site-form input[type="text"]:focus{border-color:#2563eb}
 .site-form label{font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer}
 .site-list{display:flex;flex-direction:column;gap:8px}
-.site-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#f9fafb;border-radius:8px;transition:all .2s}
+.site-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#f9fafb;border-radius:8px;transition:all .2s;flex-wrap:wrap}
 .site-item:hover{background:#f3f4f6}
 .site-item .name{font-weight:600;min-width:100px}
-.site-item .url{color:#6b7280;font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis}
+.site-item .url{color:#6b7280;font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;min-width:200px}
 .site-item .badge{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:500}
 .badge-primary{background:#dbeafe;color:#1d4ed8}
 .badge-ok{background:#dcfce7;color:#166534}
 .badge-err{background:#fee2e2;color:#991b1b}
 .site-item .actions{display:flex;gap:6px}
 
-/* Empty state */
 .empty{text-align:center;padding:60px 20px;color:#9ca3af}
 .empty h3{font-size:18px;margin-bottom:8px;color:#6b7280}
 
-/* Loading */
-.loading{text-align:center;padding:40px;color:#9ca3af}
-.spinner{display:inline-block;width:20px;height:20px;border:2px solid #e5e7eb;border-top-color:#2563eb;border-radius:50%;animation:spin .6s linear infinite;margin-right:8px;vertical-align:middle}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* Toast */
-.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:8px;color:#fff;font-size:13px;z-index:100;opacity:0;transform:translateY(-10px);transition:all .3s;max-width:400px}
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:8px;color:#fff;font-size:13px;z-index:200;opacity:0;transform:translateY(-10px);transition:all .3s;max-width:400px}
 .toast.show{opacity:1;transform:translateY(0)}
-.toast-success{background:#22c55e}
-.toast-error{background:#ef4444}
-.toast-info{background:#3b82f6}
+.toast-success{background:#22c55e}.toast-error{background:#ef4444}.toast-info{background:#3b82f6}
 
-/* Group tag */
-.group-tags{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
-.group-tag{font-size:10px;padding:1px 6px;border-radius:4px;background:#e5e7eb;color:#4b5563;white-space:nowrap}
-
-/* Tooltip */
 .has-tip{position:relative;cursor:help}
-.has-tip .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 12px;border-radius:6px;font-size:11px;white-space:pre-line;text-align:left;z-index:10;min-width:180px;box-shadow:0 4px 12px rgba(0,0,0,.2);pointer-events:none}
+.has-tip .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 12px;border-radius:6px;font-size:11px;white-space:pre-line;text-align:left;z-index:10;min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,.2);pointer-events:none;line-height:1.5}
 .has-tip:hover .tip{display:block}
+
+.legend{padding:12px 20px;display:flex;gap:16px;font-size:12px;color:#6b7280;align-items:center;flex-wrap:wrap}
+.legend-item{display:inline-flex;align-items:center;gap:4px}
+.legend-swatch{width:14px;height:14px;border-radius:3px;border:1px solid #d1d5db;flex-shrink:0}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal-box{background:#fff;border-radius:12px;width:92%;max-width:860px;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.2);transform:translateY(20px);transition:transform .2s}
+.modal-overlay.open .modal-box{transform:translateY(0)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.modal-header h3{font-size:16px;font-weight:600}
+.modal-close{background:none;border:none;font-size:24px;cursor:pointer;color:#6b7280;padding:4px 8px;border-radius:4px}
+.modal-close:hover{background:#f3f4f6}
+.modal-controls{display:flex;gap:8px;margin-bottom:16px;align-items:center}
+.modal-controls select{padding:6px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:13px}
+.chart-container{position:relative;height:360px}
+
+/* Manual Entry */
+.manual-section{margin-bottom:20px}
+.manual-section h4{font-size:14px;font-weight:600;margin-bottom:10px;color:#374151;display:flex;align-items:center;gap:8px}
+.manual-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:auto}
+.manual-table th{background:#f9fafb;padding:8px 10px;text-align:left;font-weight:600;border-bottom:2px solid #e5e7eb;white-space:nowrap;position:static;min-width:auto;max-width:none}
+.manual-table td{padding:4px 4px;border-bottom:1px solid #f3f4f6;text-align:left;position:static;min-width:auto;max-width:none;background:transparent}
+.manual-table input[type="text"],.manual-table input[type="number"]{width:100%;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;outline:none}
+.manual-table input:focus{border-color:#2563eb}
+.manual-table .inp-name{min-width:200px}
+.manual-table .inp-num{width:90px}
+.manual-table .btn-row-del{background:none;border:none;color:#ef4444;cursor:pointer;font-size:18px;padding:2px 6px;border-radius:4px}
+.manual-table .btn-row-del:hover{background:#fee2e2}
+.manual-tabs{display:flex;gap:4px;margin-bottom:16px}
+.manual-tab{padding:8px 18px;border-radius:6px;border:1px solid #d1d5db;background:#fff;font-size:13px;cursor:pointer;color:#6b7280;transition:all .15s}
+.manual-tab.active{background:#2563eb;color:#fff;border-color:#2563eb}
+
+/* Coverage */
+.coverage-section{margin-bottom:24px}
+.coverage-section h3{font-size:14px;font-weight:600;margin-bottom:10px;padding:8px 12px;border-radius:6px}
+.coverage-gap{background:#fef2f2;color:#991b1b}
+.coverage-advantage{background:#f0fdf4;color:#166534}
+.coverage-shared{background:#eff6ff;color:#1d4ed8}
+.model-chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+.model-chip{font-size:12px;padding:4px 10px;border-radius:6px;background:#f3f4f6;color:#374151;font-family:"SF Mono",Monaco,Consolas,monospace;cursor:pointer;transition:all .15s}
+.model-chip:hover{background:#e0e7ff;color:#3730a3}
+.model-chip.gap{background:#fee2e2;color:#991b1b}
+.model-chip.adv{background:#dcfce7;color:#166534}
 </style>
 </head>
 <body>
 <div class="app">
   <header>
     <h1>API 价格监控</h1>
-    <div class="header-controls">
-      <select id="date-select" onchange="loadComparison(this.value)"></select>
+    <div class="hc">
+      <select id="date-select" onchange="onDateChange()"></select>
+      <label><input type="checkbox" id="chk-diff" onchange="toggleDiff()"> 对比模式</label>
+      <span id="diff-arrow" style="display:none;font-size:13px;opacity:.7">vs</span>
+      <select id="diff-date-select" style="display:none" onchange="onDiffDateChange()"></select>
       <button class="btn btn-light" onclick="refreshAll()" id="btn-refresh">刷新数据</button>
     </div>
   </header>
   <div class="status-bar" id="status-bar"></div>
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('models',this)">模型对比</button>
-    <button class="tab" onclick="switchTab('groups',this)">分组对比</button>
-    <button class="tab" onclick="switchTab('sites',this)">站点管理</button>
+  <div class="tabs" id="tabs">
+    <a class="tab" href="?tab=models">模型对比</a>
+    <a class="tab" href="?tab=groups">分组倍率对比</a>
+    <a class="tab" href="?tab=coverage">模型覆盖</a>
+    <a class="tab" href="?tab=sites">站点管理</a>
   </div>
   <div id="tab-content"></div>
 </div>
+
+<!-- Trend Modal -->
+<div class="modal-overlay" id="trend-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="trend-title">价格趋势</h3>
+      <button class="modal-close" onclick="closeTrend()">&times;</button>
+    </div>
+    <div class="modal-controls">
+      <span style="font-size:13px;color:#6b7280">指标:</span>
+      <select id="trend-metric" onchange="updateTrendChart()">
+        <option value="total">综合成本</option>
+        <option value="input">输入倍率</option>
+        <option value="output">实际输出倍率</option>
+      </select>
+    </div>
+    <div class="chart-container"><canvas id="trend-chart"></canvas></div>
+  </div>
+</div>
+
+<!-- Manual Entry Modal -->
+<div class="modal-overlay" id="manual-modal">
+  <div class="modal-box" style="max-width:920px">
+    <div class="modal-header">
+      <h3 id="manual-title">手动录入</h3>
+      <button class="modal-close" onclick="closeManual()">&times;</button>
+    </div>
+    <div class="manual-tabs">
+      <button class="manual-tab active" onclick="switchManualTab('models',this)">模型定价</button>
+      <button class="manual-tab" onclick="switchManualTab('groups',this)">分组倍率</button>
+    </div>
+    <div id="manual-models-section" class="manual-section">
+      <h4>模型定价 <button class="btn btn-sm btn-primary" onclick="addManualModelRow()">+ 添加行</button></h4>
+      <div style="overflow-x:auto">
+      <table class="manual-table">
+        <thead><tr><th>模型名称</th><th>输入倍率</th><th>输出倍率</th><th>固定价格</th><th>类型</th><th></th></tr></thead>
+        <tbody id="manual-models-body"></tbody>
+      </table>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="saveManualModels()">保存模型数据</button>
+        <span id="manual-models-status" style="font-size:12px;color:#6b7280;line-height:34px"></span>
+      </div>
+    </div>
+    <div id="manual-groups-section" class="manual-section" style="display:none">
+      <h4>分组倍率 <button class="btn btn-sm btn-primary" onclick="addManualGroupRow()">+ 添加行</button></h4>
+      <table class="manual-table">
+        <thead><tr><th>分组名称</th><th>倍率</th><th></th></tr></thead>
+        <tbody id="manual-groups-body"></tbody>
+      </table>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="saveManualGroups()">保存分组数据</button>
+        <span id="manual-groups-status" style="font-size:12px;color:#6b7280;line-height:34px"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
-let state = { sites: [], dates: [], comparison: null, tab: 'models', search: '' };
+const COLORS=['#2563eb','#dc2626','#16a34a','#d97706','#7c3aed','#db2777','#0891b2','#65a30d','#e11d48','#4f46e5'];
+const currentTab=new URLSearchParams(location.search).get('tab')||'models';
+const S={sites:[],dates:[],comparison:null,diffMode:false,diffDate:'',diffComparison:null,diffOnly:false,tab:currentTab,search:'',excludes:[]};
+let trendChart=null;
+let trendData=null;
 
-// ── API ──────────────────────────────────────────
-async function api(url, opts = {}) {
-  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  return res.json();
+async function api(u,o={}){const r=await fetch(u,{headers:{'Content-Type':'application/json'},...o});return r.json()}
+function toast(m,t='info'){const e=document.getElementById('toast');e.textContent=m;e.className='toast toast-'+t+' show';setTimeout(()=>e.classList.remove('show'),3000)}
+
+// ── Data ─────────────────────────────────────
+async function loadSites(){S.sites=await api('/api/sites')}
+async function loadExcludes(){S.excludes=await api('/api/model-excludes')}
+async function loadDates(){S.dates=await api('/api/dates');fillSel('date-select',S.dates);fillSel('diff-date-select',S.dates)}
+function fillSel(id,d){document.getElementById(id).innerHTML=d.length?d.map(v=>`<option value="${v}">${v}</option>`).join(''):'<option value="">暂无数据</option>'}
+async function loadComparison(d){if(!d)return;S.comparison=await api('/api/comparison?date='+d);renderStatusBar();renderTab()}
+async function loadDiffComparison(d){if(!d)return;S.diffComparison=await api('/api/comparison?date='+d);renderTab()}
+async function init(){
+  document.querySelectorAll('#tabs .tab').forEach(a=>{if(a.href.includes('tab='+S.tab))a.classList.add('active');else a.classList.remove('active')});
+  await loadSites();await loadExcludes();await loadDates();
+  if(S.dates.length)await loadComparison(S.dates[0]);else{renderStatusBar();renderTab()}
 }
 
-function toast(msg, type = 'info') {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.className = 'toast toast-' + type + ' show';
-  setTimeout(() => el.classList.remove('show'), 3000);
+function onDateChange(){loadComparison(document.getElementById('date-select').value)}
+function onDiffDateChange(){S.diffDate=document.getElementById('diff-date-select').value;if(S.diffDate)loadDiffComparison(S.diffDate)}
+function toggleDiff(){
+  S.diffMode=document.getElementById('chk-diff').checked;
+  document.getElementById('diff-arrow').style.display=S.diffMode?'':'none';
+  document.getElementById('diff-date-select').style.display=S.diffMode?'':'none';
+  if(S.diffMode&&S.dates.length>1){const s=document.getElementById('diff-date-select');s.value=S.dates[1];S.diffDate=S.dates[1];loadDiffComparison(S.diffDate)}
+  else{S.diffComparison=null;S.diffOnly=false;renderTab()}
 }
 
-// ── Data loading ─────────────────────────────────
-async function loadSites() {
-  state.sites = await api('/api/sites');
+// ── Actions ──────────────────────────────────
+async function refreshAll(){const b=document.getElementById('btn-refresh');b.disabled=true;b.textContent='刷新中...';try{const r=await api('/api/fetch',{method:'POST'});const ok=r.results.filter(x=>x.success).length;const f=r.results.length-ok;toast(`刷新完成: ${ok} 成功${f?', '+f+' 失败':''}`,f?'error':'success');await loadDates();await loadSites();if(S.dates.length)await loadComparison(S.dates[0])}catch(e){toast('刷新失败: '+e.message,'error')}finally{b.disabled=false;b.textContent='刷新数据'}}
+async function addSite(){const t=document.getElementById('inp-type').value,n=document.getElementById('inp-name').value.trim(),u=document.getElementById('inp-url').value.trim(),p=document.getElementById('inp-primary').checked,au=document.getElementById('inp-auth-user').value.trim(),ap=document.getElementById('inp-auth-pass').value.trim();if(!u)return toast('请填写站点URL','error');const b=document.querySelector('.site-form .btn-primary');b.disabled=true;b.textContent='添加中...';try{const r=await api('/api/sites',{method:'POST',body:JSON.stringify({name:n,url:u,is_primary:p,auth_user:au,auth_pass:ap,site_type:t})});toast(r.message,r.success?'success':'error');if(r.success){document.getElementById('inp-name').value='';document.getElementById('inp-url').value='';document.getElementById('inp-primary').checked=false;document.getElementById('inp-auth-user').value='';document.getElementById('inp-auth-pass').value='';await loadSites();await loadDates();if(S.dates.length)await loadComparison(S.dates[0]);renderTab()}}finally{b.disabled=false;b.textContent='添加'}}
+async function deleteSite(id,n){if(!confirm(`确定删除「${n}」？`))return;await api('/api/sites/'+id,{method:'DELETE'});toast('已删除','success');await loadSites();await loadDates();if(S.dates.length)await loadComparison(S.dates[0]);renderTab()}
+async function setPrimary(id){await api('/api/sites/'+id+'/primary',{method:'PUT'});toast('已设为主站','success');await loadSites();if(S.dates.length)await loadComparison(document.getElementById('date-select').value);renderTab()}
+async function fetchOne(id){toast('正在获取...','info');const r=await api('/api/fetch/'+id,{method:'POST'});toast(r.success?'获取成功':'获取失败: '+r.error,r.success?'success':'error');await loadSites();await loadDates();if(S.dates.length)await loadComparison(document.getElementById('date-select').value||S.dates[0]);renderTab()}
+
+// ── Render ───────────────────────────────────
+function renderStatusBar(){const b=document.getElementById('status-bar'),c=S.comparison;if(!c||!c.sites.length){b.innerHTML='';return}b.innerHTML=c.sites.map(s=>{const ok=s.last_status===1;const cl=s.is_primary?'primary':(ok?'ok':'err');return`<span class="status-chip"><span class="status-dot ${cl}"></span><span>${s.is_primary?'&#9733; ':''}${esc(s.name)}</span></span>`}).join('')}
+function renderTab(){const c=document.getElementById('tab-content');if(S.tab==='models')c.innerHTML=renderModels();else if(S.tab==='groups')c.innerHTML=renderGroups();else if(S.tab==='coverage')c.innerHTML=renderCoverage();else c.innerHTML=renderSites()}
+
+// ── Ranking ──────────────────────────────────
+function computeRanks(prices,sites){
+  const arr=[];
+  for(const s of sites){const d=prices[String(s.id)];if(!d)continue;const cost=d.quota_type===1?d.model_price:d.model_ratio*(1+d.completion_ratio);arr.push({sid:String(s.id),cost})}
+  arr.sort((a,b)=>a.cost-b.cost);
+  const r={};let rank=1;
+  for(let i=0;i<arr.length;i++){if(i>0&&arr[i].cost!==arr[i-1].cost)rank=i+1;r[arr[i].sid]=rank}
+  return r;
+}
+function rankHTML(rank,total){
+  if(total<2)return '';
+  const cls=rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-other';
+  return `<span class="rank ${cls}">#${rank}</span>`;
 }
 
-async function loadDates() {
-  state.dates = await api('/api/dates');
-  const sel = document.getElementById('date-select');
-  sel.innerHTML = state.dates.length
-    ? state.dates.map(d => `<option value="${d}">${d}</option>`).join('')
-    : '<option value="">暂无数据</option>';
-}
+// ── Models Tab ───────────────────────────────
+function renderModels(){
+  const c=S.comparison;
+  if(!c||!c.sites.length)return emptyHTML('请先在「站点管理」中添加站点，然后点击刷新数据');
+  if(!c.model_comparison.length)return emptyHTML('当前日期暂无数据，请点击刷新数据');
+  const sites=c.sites,pId=String(sites.find(s=>s.is_primary)?.id||''),isDiff=S.diffMode&&S.diffComparison;
+  let diffMap={};
+  if(isDiff)for(const m of S.diffComparison.model_comparison)diffMap[m.model_name]=m.prices;
+  let models=c.model_comparison;
+  const q=S.search.toLowerCase();
+  if(q)models=models.filter(m=>m.model_name.toLowerCase().includes(q));
+  let chgCnt=0;
+  if(isDiff)for(const m of models)if(modelChanged(m,diffMap[m.model_name],sites))chgCnt++;
+  if(isDiff&&S.diffOnly)models=models.filter(m=>modelChanged(m,diffMap[m.model_name],sites));
 
-async function loadComparison(d) {
-  if (!d) return;
-  state.comparison = await api('/api/comparison?date=' + d);
-  renderStatusBar();
-  renderTab();
-}
+  let h=`<div class="card"><div class="toolbar">
+    <input type="text" placeholder="搜索模型名称..." value="${esc(S.search)}" oninput="S.search=this.value;renderTab()">
+    <span class="info">共 ${models.length} 个模型</span>`;
+  if(isDiff)h+=`<label><input type="checkbox" ${S.diffOnly?'checked':''} onchange="S.diffOnly=this.checked;renderTab()"> 仅显示变化</label><span class="diff-summary">${chgCnt} 个模型有变化</span>`;
+  h+=`<button class="btn btn-sm btn-outline" onclick="exportCSV()">导出 CSV</button>`;
+  h+=`</div><div class="table-wrap"><table><thead><tr><th>模型</th>`;
+  for(const s of sites)h+=`<th>${s.is_primary?'&#9733; ':''}${esc(s.name)}</th>`;
+  h+='</tr></thead><tbody>';
 
-async function init() {
-  await loadSites();
-  await loadDates();
-  if (state.dates.length) {
-    await loadComparison(state.dates[0]);
-  } else {
-    renderStatusBar();
-    renderTab();
-  }
-}
-
-// ── Actions ──────────────────────────────────────
-async function refreshAll() {
-  const btn = document.getElementById('btn-refresh');
-  btn.disabled = true;
-  btn.textContent = '刷新中...';
-  try {
-    const r = await api('/api/fetch', { method: 'POST' });
-    const ok = r.results.filter(x => x.success).length;
-    const fail = r.results.length - ok;
-    toast(`刷新完成: ${ok} 成功${fail ? ', ' + fail + ' 失败' : ''}`, fail ? 'error' : 'success');
-    await loadDates();
-    await loadSites();
-    if (state.dates.length) await loadComparison(state.dates[0]);
-  } catch (e) {
-    toast('刷新失败: ' + e.message, 'error');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '刷新数据';
-  }
-}
-
-async function addSite() {
-  const name = document.getElementById('inp-name').value.trim();
-  const url = document.getElementById('inp-url').value.trim();
-  const primary = document.getElementById('inp-primary').checked;
-  if (!url) return toast('请填写站点URL', 'error');
-  const btn = document.querySelector('.site-form .btn-primary');
-  btn.disabled = true; btn.textContent = '添加中...';
-  try {
-    const r = await api('/api/sites', { method: 'POST', body: JSON.stringify({ name, url, is_primary: primary }) });
-    toast(r.message, r.success ? 'success' : 'error');
-    if (r.success) {
-      document.getElementById('inp-name').value = '';
-      document.getElementById('inp-url').value = '';
-      document.getElementById('inp-primary').checked = false;
-      await loadSites();
-      await loadDates();
-      if (state.dates.length) await loadComparison(state.dates[0]);
-      renderTab();
+  for(const m of models){
+    const oldP=isDiff?diffMap[m.model_name]:null;
+    const pD=pId?m.prices[pId]:null;
+    const ranks=isDiff?{}:computeRanks(m.prices,sites);
+    const totalRanked=Object.keys(ranks).length;
+    const vendor=(Object.values(m.prices)[0])?.vendor_name||'';
+    h+=`<tr><td><div class="model-name" onclick="openTrend('${esc(m.model_name)}')">${esc(m.model_name)}</div>${vendor?`<div class="model-vendor">${esc(vendor)}</div>`:''}</td>`;
+    for(const s of sites){
+      const sid=String(s.id),d=m.prices[sid],old=oldP?oldP[sid]:null;
+      h+=renderMC(d,old,isDiff,pD,s,ranks[sid],totalRanked);
     }
-  } finally {
-    btn.disabled = false; btn.textContent = '添加';
+    h+='</tr>';
   }
+  if(isDiff){const cur=new Set(c.model_comparison.map(m=>m.model_name));for(const m of S.diffComparison.model_comparison){if(cur.has(m.model_name))continue;if(q&&!m.model_name.toLowerCase().includes(q))continue;h+=`<tr><td><div class="model-name" style="text-decoration:line-through;opacity:.5">${esc(m.model_name)}</div></td>`;for(const s of sites)h+=`<td class="cell-removed" style="font-size:12px">已移除</td>`;h+='</tr>'}}
+  h+='</tbody></table></div></div>';
+  h+=renderLegend(isDiff);
+  return h;
 }
 
-async function deleteSite(id, name) {
-  if (!confirm(`确定删除站点「${name}」及其所有历史数据？`)) return;
-  await api('/api/sites/' + id, { method: 'DELETE' });
-  toast('已删除', 'success');
-  await loadSites();
-  await loadDates();
-  if (state.dates.length) await loadComparison(state.dates[0]);
-  renderTab();
-}
-
-async function setPrimary(id) {
-  await api('/api/sites/' + id + '/primary', { method: 'PUT' });
-  toast('已设为主站', 'success');
-  await loadSites();
-  if (state.dates.length) await loadComparison(document.getElementById('date-select').value);
-  renderTab();
-}
-
-async function fetchOne(id) {
-  toast('正在获取...', 'info');
-  const r = await api('/api/fetch/' + id, { method: 'POST' });
-  toast(r.success ? '获取成功' : '获取失败: ' + r.error, r.success ? 'success' : 'error');
-  await loadSites();
-  await loadDates();
-  if (state.dates.length) await loadComparison(document.getElementById('date-select').value || state.dates[0]);
-  renderTab();
-}
-
-// ── Rendering ────────────────────────────────────
-function renderStatusBar() {
-  const bar = document.getElementById('status-bar');
-  if (!state.comparison || !state.comparison.sites.length) {
-    bar.innerHTML = '';
-    return;
+function renderMC(cur,old,isDiff,pD,site,rank,totalR){
+  if(!cur){
+    if(site.last_status===0)return `<td class="cell-warn">&#9888; 无法访问</td>`;
+    if(isDiff&&old)return `<td class="cell-removed" style="font-size:12px">已移除</td>`;
+    return `<td class="cell-nodata">—</td>`;
   }
-  bar.innerHTML = state.comparison.sites.map(s => {
-    const ok = s.last_status === 1;
-    const cls = s.is_primary ? 'primary' : (ok ? 'ok' : 'err');
-    const icon = s.is_primary ? '&#9733; ' : '';
-    return `<span class="status-chip">
-      <span class="status-dot ${cls}"></span>
-      <span class="label">${icon}${esc(s.name)}</span>
-    </span>`;
-  }).join('');
-}
-
-function switchTab(tab, el) {
-  state.tab = tab;
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  if (el) el.classList.add('active');
-  renderTab();
-}
-
-function renderTab() {
-  const ct = document.getElementById('tab-content');
-  if (state.tab === 'models') ct.innerHTML = renderModels();
-  else if (state.tab === 'groups') ct.innerHTML = renderGroups();
-  else ct.innerHTML = renderSiteManagement();
-}
-
-function renderModels() {
-  const c = state.comparison;
-  if (!c || !c.sites.length) return emptyState('请先在「站点管理」中添加站点，然后点击刷新数据');
-  if (!c.model_comparison.length) return emptyState('当前日期暂无数据，请点击刷新数据');
-
-  const sites = c.sites;
-  const primaryId = sites.find(s => s.is_primary)?.id?.toString();
-  let models = c.model_comparison;
-
-  const searchVal = state.search.toLowerCase();
-  if (searchVal) {
-    models = models.filter(m => m.model_name.toLowerCase().includes(searchVal));
+  let changed=false,added=false;
+  if(isDiff){if(!old)added=true;else changed=cellDiff(cur,old)}
+  let cls='';
+  if(added)cls='cell-added';else if(changed)cls='cell-changed';
+  else if(site.is_primary)cls='cell-primary';
+  else if(pD&&!isDiff&&cur.quota_type===pD.quota_type){
+    if(cur.quota_type===1){if(cur.model_price<pD.model_price)cls='cell-cheaper';else if(cur.model_price>pD.model_price)cls='cell-expensive'}
+    else{const my=pD.model_ratio*(1+pD.completion_ratio),th=cur.model_ratio*(1+cur.completion_ratio);if(th<my*.98)cls='cell-cheaper';else if(th>my*1.02)cls='cell-expensive'}
   }
-
-  let html = `<div class="card">
-    <div class="search-bar">
-      <input type="text" placeholder="搜索模型名称..." value="${esc(state.search)}" oninput="state.search=this.value;renderTab()">
-      <span class="count">共 ${models.length} 个模型</span>
-    </div>
-    <div class="table-wrap"><table>
-    <thead><tr><th>模型</th>`;
-  for (const s of sites) {
-    const icon = s.is_primary ? '&#9733; ' : '';
-    html += `<th>${icon}${esc(s.name)}</th>`;
+  const tip=buildTip(cur);let inner='';
+  if(cur.quota_type===1){
+    if(changed&&old){const dir=cur.model_price>old.model_price?'up':'down';inner=`<span class="diff-old">$${old.model_price}/次</span><span class="diff-dir ${dir}">${dir==='up'?'&#9650;':'&#9660;'}</span><span class="diff-new">$${cur.model_price}/次</span>`}
+    else{inner=`<span class="val">$${cur.model_price}/次</span>`;if(added)inner+=`<span class="sub" style="color:#059669">新增</span>`}
+  }else{
+    if(changed&&old){const oO=rnd(old.model_ratio*old.completion_ratio),nO=rnd(cur.model_ratio*cur.completion_ratio);const dir=nO>oO?'up':'down';inner=`<span class="diff-old">${old.model_ratio} / x${old.completion_ratio}</span><span class="diff-dir ${dir}">${dir==='up'?'&#9650;':'&#9660;'}</span><span class="diff-new">${cur.model_ratio} / x${cur.completion_ratio}</span><span class="sub">输出 ${oO} → ${nO}</span>`}
+    else{inner=`<span class="val">${cur.model_ratio} / x${cur.completion_ratio}</span><span class="sub">输出=${rnd(cur.model_ratio*cur.completion_ratio)}</span>`;if(added)inner+=`<span class="sub" style="color:#059669">新增</span>`}
   }
-  html += '</tr></thead><tbody>';
+  if(!isDiff&&rank)inner+=rankHTML(rank,totalR);
+  return `<td class="${cls}"><div class="mc has-tip">${inner}<span class="tip">${esc(tip)}</span></div></td>`;
+}
 
-  for (const m of models) {
-    html += '<tr>';
-    html += `<td style="font-weight:500">${esc(m.model_name)}</td>`;
-    const primaryData = primaryId ? m.prices[primaryId] : null;
+function cellDiff(a,b){return a.model_ratio!==b.model_ratio||a.completion_ratio!==b.completion_ratio||a.model_price!==b.model_price||a.cache_ratio!==b.cache_ratio}
+function modelChanged(m,oldP,sites){if(!oldP)return Object.keys(m.prices).length>0;for(const s of sites){const sid=String(s.id),c=m.prices[sid],o=oldP[sid];if(!c&&o||c&&!o)return true;if(c&&o&&cellDiff(c,o))return true}return false}
+function buildTip(d){return `输入倍率: ${d.model_ratio}\n输出倍率: x${d.completion_ratio}\n实际输出: ${rnd(d.model_ratio*d.completion_ratio)}\n缓存倍率: ${d.cache_ratio}\n写缓存: ${d.create_cache_ratio||'—'}\n分组: ${(d.enable_groups||[]).join(', ')||'—'}\n标签: ${d.tags||'—'}\n供应商: ${d.vendor_name||'—'}`}
 
-    for (const s of sites) {
-      const d = m.prices[s.id.toString()];
-      if (!d) {
-        if (s.last_status === 0) {
-          html += `<td class="cell-warn">&#9888; 无法访问</td>`;
-        } else {
-          html += `<td class="cell-nodata">—</td>`;
-        }
-        continue;
+// ── Groups Tab ───────────────────────────────
+function buildGroupModelsMap(){
+  const c=S.comparison;if(!c)return {};
+  const map={};
+  for(const m of c.model_comparison){
+    for(const[sid,d] of Object.entries(m.prices)){
+      const groups=d.enable_groups||[];
+      for(const g of groups){
+        if(!map[g])map[g]=new Set();
+        map[g].add(m.model_name);
       }
-
-      let cls = '';
-      if (s.is_primary) {
-        cls = 'cell-primary';
-      } else if (primaryData && d.quota_type === primaryData.quota_type) {
-        if (d.quota_type === 1) {
-          if (d.model_price < primaryData.model_price) cls = 'cell-cheaper';
-          else if (d.model_price > primaryData.model_price) cls = 'cell-expensive';
-        } else {
-          const myCost = primaryData.model_ratio * (1 + primaryData.completion_ratio);
-          const theirCost = d.model_ratio * (1 + d.completion_ratio);
-          if (theirCost < myCost * 0.98) cls = 'cell-cheaper';
-          else if (theirCost > myCost * 1.02) cls = 'cell-expensive';
-        }
-      }
-
-      const tip = `输入倍率: ${d.model_ratio}\n输出倍率: x${d.completion_ratio}\n实际输出: ${round(d.model_ratio * d.completion_ratio)}\n缓存倍率: ${d.cache_ratio}\n写缓存倍率: ${d.create_cache_ratio || '—'}\n分组: ${(d.enable_groups||[]).join(', ') || '—'}\n标签: ${d.tags || '—'}\n供应商: ${d.vendor_name || '—'}`;
-
-      html += `<td class="${cls}"><div class="model-cell has-tip">`;
-      if (d.quota_type === 1) {
-        html += `<span class="main">$${d.model_price}/次</span>`;
-      } else {
-        html += `<span class="main">${d.model_ratio} / x${d.completion_ratio}</span>`;
-        html += `<span class="sub">输出=${round(d.model_ratio * d.completion_ratio)}</span>`;
-      }
-      html += `<span class="tip">${esc(tip)}</span></div></td>`;
     }
-    html += '</tr>';
   }
+  const result={};
+  for(const[g,s] of Object.entries(map))result[g]=[...s].sort();
+  return result;
+}
+function renderGroups(){
+  const c=S.comparison;
+  if(!c||!c.sites.length)return emptyHTML('请先在「站点管理」中添加站点');
+  if(!c.group_comparison.length)return emptyHTML('当前日期暂无分组数据');
+  const sites=c.sites,pId=String(sites.find(s=>s.is_primary)?.id||''),isDiff=S.diffMode&&S.diffComparison;
+  const gmMap=buildGroupModelsMap();
+  let diffMap={};if(isDiff)for(const g of S.diffComparison.group_comparison)diffMap[g.group_name]=g.ratios;
+  let groups=c.group_comparison;let chgCnt=0;
+  if(isDiff)for(const g of groups)if(grpChanged(g,diffMap[g.group_name],sites))chgCnt++;
+  if(isDiff&&S.diffOnly)groups=groups.filter(g=>grpChanged(g,diffMap[g.group_name],sites));
+  let h=`<div class="card"><div class="toolbar"><h2 style="margin:0">分组倍率对比</h2>`;
+  if(isDiff)h+=`<label><input type="checkbox" ${S.diffOnly?'checked':''} onchange="S.diffOnly=this.checked;renderTab()"> 仅显示变化</label><span class="diff-summary">${chgCnt} 个分组有变化</span>`;
+  h+=`</div><div class="table-wrap"><table><thead><tr><th>分组</th>`;
+  for(const s of sites)h+=`<th>${s.is_primary?'&#9733; ':''}${esc(s.name)}</th>`;
+  h+='</tr></thead><tbody>';
+  for(const g of groups){
+    const oldR=isDiff?diffMap[g.group_name]:null,pV=pId?g.ratios[pId]:null;
+    const models=gmMap[g.group_name]||[];
+    const tipText=models.length?`包含 ${models.length} 个模型:\n${models.join('\n')}`:'无模型数据';
+    h+='<tr>';
+    h+=`<td style="font-weight:600"><div class="has-tip" style="cursor:help">${esc(g.group_name)}<span style="font-size:11px;color:#9ca3af;font-weight:400;margin-left:4px">(${models.length})</span><span class="tip">${esc(tipText)}</span></div></td>`;
+    for(const s of sites)h+=renderGC(g.ratios[String(s.id)],oldR?oldR[String(s.id)]:null,isDiff,pV,s);
+    h+='</tr>';
+  }
+  h+='</tbody></table></div></div>';return h;
+}
+function renderGC(val,oldV,isDiff,pV,site){
+  if(val==null)return `<td class="cell-nodata">—</td>`;
+  let cls='',changed=isDiff&&oldV!=null&&val!==oldV,added=isDiff&&oldV==null;
+  if(added)cls='cell-added';else if(changed)cls='cell-changed';else if(site.is_primary)cls='cell-primary';
+  else if(pV!=null&&!isDiff){if(val<pV*.98)cls='cell-cheaper';else if(val>pV*1.02)cls='cell-expensive'}
+  let inner='';
+  if(changed){const dir=val>oldV?'up':'down';inner=`<span class="diff-old">${oldV}</span><span class="diff-dir ${dir}">${dir==='up'?'&#9650;':'&#9660;'}</span><span class="diff-new">${val}</span>`}
+  else{inner=`<span class="val">${val}</span>`;if(added)inner+=`<br><span style="font-size:11px;color:#059669">新增</span>`}
+  return `<td class="${cls}"><div class="mc">${inner}</div></td>`;
+}
+function grpChanged(g,oldR,sites){if(!oldR)return Object.keys(g.ratios).length>0;for(const s of sites){const sid=String(s.id),c=g.ratios[sid],o=oldR[sid];if(c!=null&&o==null||c==null&&o!=null)return true;if(c!=null&&o!=null&&c!==o)return true}return false}
 
-  html += '</tbody></table></div></div>';
+// ── Coverage Tab ─────────────────────────────
+function renderCoverage(){
+  const c=S.comparison;
+  if(!c||!c.sites.length)return emptyHTML('请先添加站点');
+  const sites=c.sites,primary=sites.find(s=>s.is_primary);
+  if(!primary)return emptyHTML('请先在「站点管理」中设置一个主站');
+  const pId=String(primary.id);
+  const pModels=new Set(c.model_comparison.filter(m=>m.prices[pId]).map(m=>m.model_name));
+  const allModels=new Set(c.model_comparison.map(m=>m.model_name));
+  const competitorModels=new Set();
+  for(const m of c.model_comparison)for(const s of sites)if(!s.is_primary&&m.prices[String(s.id)])competitorModels.add(m.model_name);
 
-  html += `<div class="card" style="padding:12px 20px;display:flex;gap:16px;font-size:12px;color:#6b7280;align-items:center">
-    <span>图例:</span>
-    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#eff6ff;border:1px solid #bfdbfe"></span> 主站</span>
-    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#fef2f2;border:1px solid #fecaca"></span> 比主站便宜</span>
-    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#f0fdf4;border:1px solid #bbf7d0"></span> 比主站贵</span>
-    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#fffbeb;border:1px solid #fde68a"></span> 接口异常</span>
+  const gap=[...competitorModels].filter(n=>!pModels.has(n)).sort();
+  const adv=[...pModels].filter(n=>!competitorModels.has(n)).sort();
+  const shared=[...pModels].filter(n=>competitorModels.has(n)).sort();
+
+  let h=`<div class="card"><h2>模型覆盖度分析 — 主站: ${esc(primary.name)}</h2>`;
+
+  h+=`<div style="display:flex;gap:24px;margin-bottom:20px;flex-wrap:wrap">
+    <div style="text-align:center;padding:16px 24px;background:#f9fafb;border-radius:8px;min-width:120px">
+      <div style="font-size:28px;font-weight:700;color:#1e293b">${pModels.size}</div><div style="font-size:12px;color:#6b7280">主站模型数</div></div>
+    <div style="text-align:center;padding:16px 24px;background:#f9fafb;border-radius:8px;min-width:120px">
+      <div style="font-size:28px;font-weight:700;color:#1e293b">${allModels.size}</div><div style="font-size:12px;color:#6b7280">全部模型数</div></div>
+    <div style="text-align:center;padding:16px 24px;background:#fef2f2;border-radius:8px;min-width:120px">
+      <div style="font-size:28px;font-weight:700;color:#dc2626">${gap.length}</div><div style="font-size:12px;color:#991b1b">竞品独有</div></div>
+    <div style="text-align:center;padding:16px 24px;background:#f0fdf4;border-radius:8px;min-width:120px">
+      <div style="font-size:28px;font-weight:700;color:#16a34a">${adv.length}</div><div style="font-size:12px;color:#166534">主站独有</div></div>
   </div>`;
-  return html;
-}
 
-function renderGroups() {
-  const c = state.comparison;
-  if (!c || !c.sites.length) return emptyState('请先在「站点管理」中添加站点');
-  if (!c.group_comparison.length) return emptyState('当前日期暂无分组数据');
-
-  const sites = c.sites;
-  const primaryId = sites.find(s => s.is_primary)?.id?.toString();
-
-  let html = `<div class="card"><h2>分组倍率对比</h2>
-    <div class="table-wrap"><table>
-    <thead><tr><th>分组</th>`;
-  for (const s of sites) {
-    const icon = s.is_primary ? '&#9733; ' : '';
-    html += `<th>${icon}${esc(s.name)}</th>`;
-  }
-  html += '</tr></thead><tbody>';
-
-  for (const g of c.group_comparison) {
-    html += '<tr>';
-    html += `<td style="font-weight:500">${esc(g.group_name)}</td>`;
-    const primaryVal = primaryId ? g.ratios[primaryId] : null;
-
-    for (const s of sites) {
-      const val = g.ratios[s.id.toString()];
-      if (val == null) {
-        html += `<td class="cell-nodata">—</td>`;
-        continue;
-      }
-      let cls = '';
-      if (s.is_primary) {
-        cls = 'cell-primary';
-      } else if (primaryVal != null) {
-        if (val < primaryVal * 0.98) cls = 'cell-cheaper';
-        else if (val > primaryVal * 1.02) cls = 'cell-expensive';
-      }
-      html += `<td class="${cls}">${val}</td>`;
+  if(gap.length){
+    h+=`<div class="coverage-section"><h3 class="coverage-gap">竞品有 / 主站没有 (${gap.length})</h3><div class="model-chips">`;
+    for(const n of gap){
+      const owners=sites.filter(s=>!s.is_primary&&c.model_comparison.find(m=>m.model_name===n)?.prices[String(s.id)]).map(s=>s.name);
+      h+=`<span class="model-chip gap" title="存在于: ${esc(owners.join(', '))}" onclick="openTrend('${esc(n)}')">${esc(n)}</span>`;
     }
-    html += '</tr>';
+    h+=`</div></div>`;
   }
-  html += '</tbody></table></div></div>';
-  return html;
+  if(adv.length){
+    h+=`<div class="coverage-section"><h3 class="coverage-advantage">主站有 / 竞品没有 (${adv.length})</h3><div class="model-chips">`;
+    for(const n of adv)h+=`<span class="model-chip adv" onclick="openTrend('${esc(n)}')">${esc(n)}</span>`;
+    h+=`</div></div>`;
+  }
+  h+=`<div class="coverage-section"><h3 class="coverage-shared">共有模型 (${shared.length})</h3><div class="model-chips">`;
+  for(const n of shared)h+=`<span class="model-chip" onclick="openTrend('${esc(n)}')">${esc(n)}</span>`;
+  h+=`</div></div></div>`;
+  return h;
 }
 
-function renderSiteManagement() {
-  let html = `<div class="card"><h2>站点管理</h2>
+// ── Site Management ──────────────────────────
+function renderSites(){
+  let h=`<div class="card"><h2>站点管理</h2>
     <div class="site-form">
-      <input type="text" id="inp-name" placeholder="名称 (留空自动获取)" style="width:160px">
-      <input type="text" id="inp-url" placeholder="站点URL (如 https://api.example.com)" style="flex:1;min-width:250px">
-      <label><input type="checkbox" id="inp-primary"> 设为主站</label>
+      <select id="inp-type" style="padding:8px;border:1px solid #d1d5db;border-radius:8px;font-size:13px">
+        <option value="newapi">New API</option>
+        <option value="sub2api">Sub2API</option>
+      </select>
+      <input type="text" id="inp-name" placeholder="名称 (留空自动获取)" style="width:120px">
+      <input type="text" id="inp-url" placeholder="站点URL" style="flex:1;min-width:180px">
+      <input type="text" id="inp-auth-user" placeholder="账号/邮箱 (选填)" style="width:140px">
+      <input type="password" id="inp-auth-pass" placeholder="密码 (选填)" style="width:120px">
+      <label><input type="checkbox" id="inp-primary"> 主站</label>
       <button class="btn btn-primary" onclick="addSite()">添加</button>
+    </div>
+    <p style="font-size:11px;color:#9ca3af;margin-top:-12px;margin-bottom:12px">New API 用用户名登录；Sub2API 用邮箱登录。填写后抓取时自动登录获取完整数据。</p>`;
+  if(!S.sites.length){h+='<div class="empty"><h3>暂无站点</h3><p>添加你的站点和同行站点开始对比</p></div>'}
+  else{h+='<div class="site-list">';for(const s of S.sites){
+    const badge=s.last_status===1?'<span class="badge badge-ok">正常</span>':s.last_status===0?`<span class="badge badge-err" title="${esc(s.last_error||'')}">${esc(s.last_error||'异常')}</span>`:'<span class="badge" style="background:#f3f4f6;color:#9ca3af">未获取</span>';
+    const authBadge=s.auth_ok==='1'?'<span class="badge" style="background:#dcfce7;color:#166534">已认证</span>':s.auth_ok==='0'?'<span class="badge" style="background:#fee2e2;color:#991b1b">认证失败</span>':s.has_auth?'<span class="badge" style="background:#fef3c7;color:#92400e">待验证</span>':'';
+    const typeBadge=s.site_type==='sub2api'?'<span class="badge" style="background:#fce7f3;color:#9d174d">Sub2API</span>':'';
+    h+=`<div class="site-item">
+      <span class="name">${esc(s.name)}</span><span class="url">${esc(s.url)}</span>
+      ${s.is_primary?'<span class="badge badge-primary">&#9733; 主站</span>':''}${typeBadge}${authBadge}${badge}
+      ${s.last_success?`<span style="font-size:11px;color:#9ca3af">更新: ${s.last_success}</span>`:''}
+      <span class="actions">
+        <button class="btn btn-sm btn-primary" onclick="fetchOne(${s.id})">获取</button>
+        <button class="btn btn-sm" style="background:#fef3c7;color:#92400e" onclick="openManual(${s.id},'${esc(s.name)}')">手动录入</button>
+        <button class="btn btn-sm" style="background:#e0e7ff;color:#3730a3" onclick="openAuth(${s.id},'${esc(s.name)}','${esc(s.auth_user||'')}')">认证</button>
+        ${!s.is_primary?`<button class="btn btn-sm" style="background:#e5e7eb" onclick="setPrimary(${s.id})">设主站</button>`:''}
+        <button class="btn btn-sm btn-danger" onclick="deleteSite(${s.id},'${esc(s.name)}')">删除</button>
+      </span>
+    </div>`}h+='</div>'}
+  h+='</div>';
+
+  // Exclude rules section
+  h+=`<div class="card" style="margin-top:16px"><h2>模型排除规则</h2>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:12px">模型名称包含关键词即排除，不区分大小写。例如输入「Qwen」会排除所有含 Qwen 的模型。</p>
+    <div class="site-form">
+      <input type="text" id="inp-exclude" placeholder="输入关键词，如 Qwen、deepseek、豆包" style="flex:1;min-width:250px">
+      <button class="btn btn-primary" onclick="addExclude()">添加规则</button>
     </div>`;
-
-  if (!state.sites.length) {
-    html += '<div class="empty"><h3>暂无站点</h3><p>添加你的站点和同行站点开始对比</p></div>';
-  } else {
-    html += '<div class="site-list">';
-    for (const s of state.sites) {
-      const statusBadge = s.last_status === 1
-        ? '<span class="badge badge-ok">正常</span>'
-        : s.last_status === 0
-        ? `<span class="badge badge-err" title="${esc(s.last_error || '')}">${esc(s.last_error || '异常')}</span>`
-        : '<span class="badge" style="background:#f3f4f6;color:#9ca3af">未获取</span>';
-
-      html += `<div class="site-item">
-        <span class="name">${esc(s.name)}</span>
-        <span class="url">${esc(s.url)}</span>
-        ${s.is_primary ? '<span class="badge badge-primary">&#9733; 主站</span>' : ''}
-        ${statusBadge}
-        ${s.last_success ? `<span style="font-size:11px;color:#9ca3af">更新: ${s.last_success}</span>` : ''}
-        <span class="actions">
-          <button class="btn btn-sm btn-primary" onclick="fetchOne(${s.id})">获取</button>
-          ${!s.is_primary ? `<button class="btn btn-sm" style="background:#e5e7eb" onclick="setPrimary(${s.id})">设主站</button>` : ''}
-          <button class="btn btn-sm btn-danger" onclick="deleteSite(${s.id},'${esc(s.name)}')">删除</button>
-        </span>
-      </div>`;
+  if(S.excludes.length){
+    h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">';
+    for(const e of S.excludes){
+      h+=`<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#fef2f2;border-radius:8px;font-size:13px;font-family:monospace">
+        ${esc(e.pattern)}
+        <span style="font-size:11px;color:#9ca3af">已排除 ${e.match_count} 个</span>
+        <button onclick="deleteExclude(${e.id})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:16px;padding:0 2px;line-height:1" title="删除">&times;</button>
+      </span>`;
     }
-    html += '</div>';
+    h+='</div>';
+  }else{
+    h+='<div style="font-size:13px;color:#9ca3af;margin-top:4px">暂无排除规则，所有模型都参与对比</div>';
   }
-  html += '</div>';
-  return html;
+  h+='</div>';
+
+  return h;
 }
 
-function emptyState(msg) {
-  return `<div class="card"><div class="empty"><h3>${msg}</h3></div></div>`;
+function openAuth(siteId,siteName,currentUser){
+  const user=prompt(`设置「${siteName}」的登录账号：`,currentUser||'');
+  if(user===null)return;
+  const pass=prompt(`设置「${siteName}」的登录密码：`,'');
+  if(pass===null)return;
+  saveAuth(siteId,user.trim(),pass.trim());
+}
+async function saveAuth(siteId,user,pass){
+  const r=await api('/api/sites/'+siteId+'/auth',{method:'PUT',body:JSON.stringify({auth_user:user,auth_pass:pass})});
+  toast(r.message||'已更新',r.success?'success':'error');
+  if(r.success){await loadSites();renderTab()}
 }
 
-// ── Utils ────────────────────────────────────────
-function esc(s) {
-  if (s == null) return '';
-  const d = document.createElement('div');
-  d.textContent = String(s);
-  return d.innerHTML;
+async function addExclude(){
+  const inp=document.getElementById('inp-exclude');
+  const pattern=inp.value.trim();
+  if(!pattern)return toast('请输入模型前缀','error');
+  const r=await api('/api/model-excludes',{method:'POST',body:JSON.stringify({pattern})});
+  toast(r.message,r.success?'success':'error');
+  if(r.success){inp.value='';await loadExcludes();await loadComparison(document.getElementById('date-select').value||S.dates[0]);renderTab()}
 }
-function round(n) { return Math.round(n * 1000) / 1000; }
+async function deleteExclude(id){
+  await api('/api/model-excludes/'+id,{method:'DELETE'});
+  toast('已删除','success');
+  await loadExcludes();await loadComparison(document.getElementById('date-select').value||S.dates[0]);renderTab();
+}
 
-// ── Init ─────────────────────────────────────────
+// ── Trend Chart ──────────────────────────────
+async function openTrend(model){
+  if(typeof Chart==='undefined'){toast('图表库未加载，请检查网络','error');return}
+  document.getElementById('trend-title').textContent='价格趋势 — '+model;
+  document.getElementById('trend-modal').classList.add('open');
+  trendData=await api('/api/trend?model='+encodeURIComponent(model));
+  updateTrendChart();
+}
+function closeTrend(){document.getElementById('trend-modal').classList.remove('open');if(trendChart){trendChart.destroy();trendChart=null}}
+function updateTrendChart(){
+  if(!trendData)return;
+  const metric=document.getElementById('trend-metric').value;
+  const canvas=document.getElementById('trend-chart');
+  if(trendChart){trendChart.destroy();trendChart=null}
+
+  const allDates=new Set();
+  for(const pts of Object.values(trendData.trend))for(const p of pts)allDates.add(p.date);
+  const labels=[...allDates].sort();
+
+  const datasets=[];
+  trendData.sites.forEach((s,i)=>{
+    const pts=trendData.trend[String(s.id)];
+    if(!pts||!pts.length)return;
+    const map={};for(const p of pts)map[p.date]=p;
+    const data=labels.map(d=>{
+      const p=map[d];if(!p)return null;
+      if(metric==='input')return p.model_ratio;
+      if(metric==='output')return rnd(p.model_ratio*p.completion_ratio);
+      return rnd(p.model_ratio*(1+p.completion_ratio));
+    });
+    datasets.push({label:(s.is_primary?'* ':'')+s.name,data,borderColor:COLORS[i%COLORS.length],backgroundColor:COLORS[i%COLORS.length]+'22',borderWidth:s.is_primary?3:2,pointRadius:3,tension:.3,spanGaps:true});
+  });
+
+  trendChart=new Chart(canvas,{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:16}},tooltip:{callbacks:{title:items=>items[0].label}}},scales:{x:{grid:{display:false}},y:{beginAtZero:false,title:{display:true,text:metric==='input'?'输入倍率':metric==='output'?'实际输出倍率':'综合成本'}}}}});
+}
+document.getElementById('trend-modal').addEventListener('click',function(e){if(e.target===this)closeTrend()});
+
+// ── CSV Export ───────────────────────────────
+function exportCSV(){
+  const c=S.comparison;if(!c)return;
+  const sites=c.sites;
+  let rows=[['模型','供应商']];
+  for(const s of sites)rows[0].push(s.name+' 输入倍率',s.name+' 输出倍率',s.name+' 实际输出',s.name+' 固定价格',s.name+' 分组');
+  for(const m of c.model_comparison){
+    const vendor=(Object.values(m.prices)[0])?.vendor_name||'';
+    const row=[m.model_name,vendor];
+    for(const s of sites){
+      const d=m.prices[String(s.id)];
+      if(!d){row.push('','','','','');continue}
+      row.push(d.model_ratio,d.completion_ratio,rnd(d.model_ratio*d.completion_ratio),d.quota_type===1?d.model_price:'',(d.enable_groups||[]).join('; '));
+    }
+    rows.push(row);
+  }
+  const date=document.getElementById('date-select').value;
+  const bom='﻿';
+  const csv=bom+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`pricing_${date}.csv`;a.click();
+  toast('CSV 已导出','success');
+}
+
+// ── Legend ────────────────────────────────────
+function renderLegend(isDiff){
+  let h=`<div class="card legend"><span>图例:</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#eff6ff"></span> 主站</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#fef2f2"></span> 比主站便宜</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#f0fdf4"></span> 比主站贵</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#fffbeb"></span> 接口异常</span>`;
+  if(!isDiff)h+=`<span class="legend-item"><span class="rank rank-1">#1</span> 最便宜</span>`;
+  if(isDiff){h+=`<span class="legend-item"><span class="legend-swatch" style="background:#fefce8"></span> 有变化</span><span class="legend-item"><span class="legend-swatch" style="background:#ecfdf5"></span> 新增</span>`}
+  h+='</div>';return h;
+}
+
+// ── Utils ────────────────────────────────────
+function emptyHTML(m){return `<div class="card"><div class="empty"><h3>${m}</h3></div></div>`}
+function esc(s){if(s==null)return '';const d=document.createElement('div');d.textContent=String(s);return d.innerHTML}
+function rnd(n){return Math.round(n*1000)/1000}
+
+// ── Manual Entry ────────────────────────────
+let manualSiteId=null;
+function switchManualTab(tab,el){
+  document.querySelectorAll('.manual-tab').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('manual-models-section').style.display=tab==='models'?'':'none';
+  document.getElementById('manual-groups-section').style.display=tab==='groups'?'':'none';
+}
+async function openManual(siteId,siteName){
+  manualSiteId=siteId;
+  document.getElementById('manual-title').textContent='手动录入 — '+siteName;
+  document.getElementById('manual-modal').classList.add('open');
+  document.getElementById('manual-models-status').textContent='加载中...';
+  document.getElementById('manual-groups-status').textContent='加载中...';
+  document.querySelectorAll('.manual-tab')[0].classList.add('active');
+  document.querySelectorAll('.manual-tab')[1].classList.remove('active');
+  document.getElementById('manual-models-section').style.display='';
+  document.getElementById('manual-groups-section').style.display='none';
+  const today=new Date().toISOString().slice(0,10);
+  try{
+    const models=await api('/api/sites/'+siteId+'/manual-models?date='+today);
+    const tb=document.getElementById('manual-models-body');tb.innerHTML='';
+    if(models.length)for(const m of models)appendModelRow(m);
+    else appendModelRow();
+    document.getElementById('manual-models-status').textContent=models.length?`已加载 ${models.length} 条`:'暂无数据，请添加';
+  }catch(e){document.getElementById('manual-models-status').textContent='加载失败'}
+  try{
+    const groups=await api('/api/sites/'+siteId+'/manual-groups?date='+today);
+    const tb=document.getElementById('manual-groups-body');tb.innerHTML='';
+    if(groups.length)for(const g of groups)appendGroupRow(g);
+    else appendGroupRow();
+    document.getElementById('manual-groups-status').textContent=groups.length?`已加载 ${groups.length} 条`:'暂无数据，请添加';
+  }catch(e){document.getElementById('manual-groups-status').textContent='加载失败'}
+}
+function closeManual(){document.getElementById('manual-modal').classList.remove('open');manualSiteId=null}
+document.getElementById('manual-modal').addEventListener('click',function(e){if(e.target===this)closeManual()});
+
+function appendModelRow(m){
+  const tb=document.getElementById('manual-models-body');
+  const tr=document.createElement('tr');
+  const qt=(m&&m.quota_type===1)?1:0;
+  tr.innerHTML=`<td><input type="text" class="inp-name" value="${esc(m?.model_name||'')}" placeholder="如 gpt-4o"></td><td><input type="number" class="inp-num" step="any" value="${m?.model_ratio??''}" placeholder="0"></td><td><input type="number" class="inp-num" step="any" value="${m?.completion_ratio??''}" placeholder="0"></td><td><input type="number" class="inp-num" step="any" value="${m?.model_price??''}" placeholder="0"></td><td><select style="padding:6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"><option value="0"${qt===0?' selected':''}>按量</option><option value="1"${qt===1?' selected':''}>固定</option></select></td><td><button class="btn-row-del" onclick="this.closest('tr').remove()" title="删除">&times;</button></td>`;
+  tb.appendChild(tr);
+}
+function addManualModelRow(){appendModelRow();const tb=document.getElementById('manual-models-body');tb.lastElementChild.querySelector('input').focus()}
+
+function appendGroupRow(g){
+  const tb=document.getElementById('manual-groups-body');
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><input type="text" class="inp-name" value="${esc(g?.group_name||'')}" placeholder="如 default"></td><td><input type="number" class="inp-num" step="any" value="${g?.ratio??''}" placeholder="1"></td><td><button class="btn-row-del" onclick="this.closest('tr').remove()" title="删除">&times;</button></td>`;
+  tb.appendChild(tr);
+}
+function addManualGroupRow(){appendGroupRow();const tb=document.getElementById('manual-groups-body');tb.lastElementChild.querySelector('input').focus()}
+
+async function saveManualModels(){
+  if(!manualSiteId)return;
+  const rows=document.querySelectorAll('#manual-models-body tr');
+  const models=[];
+  for(const tr of rows){
+    const inputs=tr.querySelectorAll('input');
+    const sel=tr.querySelector('select');
+    const name=inputs[0].value.trim();
+    if(!name)continue;
+    models.push({model_name:name,model_ratio:parseFloat(inputs[1].value)||0,completion_ratio:parseFloat(inputs[2].value)||0,model_price:parseFloat(inputs[3].value)||0,quota_type:parseInt(sel.value)});
+  }
+  const today=new Date().toISOString().slice(0,10);
+  try{
+    const r=await api('/api/sites/'+manualSiteId+'/manual-models',{method:'POST',body:JSON.stringify({models,date:today})});
+    toast(r.message||'已保存',r.success?'success':'error');
+    document.getElementById('manual-models-status').textContent=`已保存 ${models.length} 条`;
+    await loadDates();if(S.dates.length)await loadComparison(document.getElementById('date-select').value||S.dates[0]);await loadSites();renderTab();
+  }catch(e){toast('保存失败: '+e.message,'error')}
+}
+
+async function saveManualGroups(){
+  if(!manualSiteId)return;
+  const rows=document.querySelectorAll('#manual-groups-body tr');
+  const groups=[];
+  for(const tr of rows){
+    const inputs=tr.querySelectorAll('input');
+    const name=inputs[0].value.trim();
+    if(!name)continue;
+    groups.push({group_name:name,ratio:parseFloat(inputs[1].value)||1});
+  }
+  const today=new Date().toISOString().slice(0,10);
+  try{
+    const r=await api('/api/sites/'+manualSiteId+'/manual-groups',{method:'POST',body:JSON.stringify({groups,date:today})});
+    toast(r.message||'已保存',r.success?'success':'error');
+    document.getElementById('manual-groups-status').textContent=`已保存 ${groups.length} 条`;
+    await loadDates();if(S.dates.length)await loadComparison(document.getElementById('date-select').value||S.dates[0]);renderTab();
+  }catch(e){toast('保存失败: '+e.message,'error')}
+}
+
 init();
 </script>
 </body>

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>API 价格监控</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#f0f2f5;color:#1f2937;font-size:14px}
+.app{max-width:1600px;margin:0 auto;padding:16px}
+
+/* Header */
+header{background:linear-gradient(135deg,#1e3a5f,#2563eb);color:#fff;padding:20px 28px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+header h1{font-size:22px;font-weight:600;letter-spacing:-.5px}
+.header-controls{display:flex;align-items:center;gap:12px}
+.header-controls select{padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;font-size:13px;cursor:pointer}
+.header-controls select option{color:#333;background:#fff}
+.btn{padding:8px 18px;border-radius:8px;border:none;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s}
+.btn-light{background:rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(4px)}
+.btn-light:hover{background:rgba(255,255,255,.35)}
+.btn-primary{background:#2563eb;color:#fff}
+.btn-primary:hover{background:#1d4ed8}
+.btn-danger{background:#ef4444;color:#fff;padding:4px 12px;font-size:12px}
+.btn-danger:hover{background:#dc2626}
+.btn-sm{padding:4px 12px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Site status bar */
+.status-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.status-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:13px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-dot.ok{background:#22c55e}
+.status-dot.err{background:#ef4444}
+.status-dot.primary{background:#2563eb}
+.status-chip .label{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:16px}
+.tab{padding:10px 24px;border-radius:8px 8px 0 0;border:none;background:#e5e7eb;color:#6b7280;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.tab.active{background:#fff;color:#1f2937;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+
+/* Cards */
+.card{background:#fff;border-radius:0 12px 12px 12px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:16px}
+.card h2{font-size:16px;font-weight:600;margin-bottom:16px;color:#374151}
+
+/* Tables */
+.table-wrap{overflow-x:auto;max-height:calc(100vh - 280px);overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{position:sticky;top:0;z-index:2}
+th{background:#f9fafb;border-bottom:2px solid #e5e7eb;padding:10px 12px;text-align:center;font-weight:600;white-space:nowrap;color:#374151}
+td{border-bottom:1px solid #f3f4f6;padding:8px 12px;text-align:center;white-space:nowrap}
+tbody tr:hover{background:#f8fafc}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:inherit;min-width:200px}
+thead th:first-child{z-index:3}
+
+/* Cell colors */
+.cell-cheaper{background:#fef2f2!important;color:#991b1b}
+.cell-expensive{background:#f0fdf4!important;color:#166534}
+.cell-primary{background:#eff6ff!important}
+.cell-nodata{background:#f9fafb!important;color:#9ca3af}
+.cell-warn{background:#fffbeb!important;color:#92400e}
+
+/* Model cell */
+.model-cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}
+.model-cell .main{font-weight:500;font-size:13px}
+.model-cell .sub{font-size:11px;color:#6b7280}
+
+/* Search */
+.search-bar{margin-bottom:12px;display:flex;gap:8px;align-items:center}
+.search-bar input{padding:8px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;width:300px;outline:none;transition:border .2s}
+.search-bar input:focus{border-color:#2563eb}
+.search-bar .count{font-size:12px;color:#9ca3af}
+
+/* Site management */
+.site-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:#f9fafb;border-radius:8px}
+.site-form input[type="text"]{padding:8px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;outline:none}
+.site-form input[type="text"]:focus{border-color:#2563eb}
+.site-form label{font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.site-list{display:flex;flex-direction:column;gap:8px}
+.site-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#f9fafb;border-radius:8px;transition:all .2s}
+.site-item:hover{background:#f3f4f6}
+.site-item .name{font-weight:600;min-width:100px}
+.site-item .url{color:#6b7280;font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis}
+.site-item .badge{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:500}
+.badge-primary{background:#dbeafe;color:#1d4ed8}
+.badge-ok{background:#dcfce7;color:#166534}
+.badge-err{background:#fee2e2;color:#991b1b}
+.site-item .actions{display:flex;gap:6px}
+
+/* Empty state */
+.empty{text-align:center;padding:60px 20px;color:#9ca3af}
+.empty h3{font-size:18px;margin-bottom:8px;color:#6b7280}
+
+/* Loading */
+.loading{text-align:center;padding:40px;color:#9ca3af}
+.spinner{display:inline-block;width:20px;height:20px;border:2px solid #e5e7eb;border-top-color:#2563eb;border-radius:50%;animation:spin .6s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Toast */
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:8px;color:#fff;font-size:13px;z-index:100;opacity:0;transform:translateY(-10px);transition:all .3s;max-width:400px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast-success{background:#22c55e}
+.toast-error{background:#ef4444}
+.toast-info{background:#3b82f6}
+
+/* Group tag */
+.group-tags{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.group-tag{font-size:10px;padding:1px 6px;border-radius:4px;background:#e5e7eb;color:#4b5563;white-space:nowrap}
+
+/* Tooltip */
+.has-tip{position:relative;cursor:help}
+.has-tip .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 12px;border-radius:6px;font-size:11px;white-space:pre-line;text-align:left;z-index:10;min-width:180px;box-shadow:0 4px 12px rgba(0,0,0,.2);pointer-events:none}
+.has-tip:hover .tip{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>API 价格监控</h1>
+    <div class="header-controls">
+      <select id="date-select" onchange="loadComparison(this.value)"></select>
+      <button class="btn btn-light" onclick="refreshAll()" id="btn-refresh">刷新数据</button>
+    </div>
+  </header>
+  <div class="status-bar" id="status-bar"></div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('models',this)">模型对比</button>
+    <button class="tab" onclick="switchTab('groups',this)">分组对比</button>
+    <button class="tab" onclick="switchTab('sites',this)">站点管理</button>
+  </div>
+  <div id="tab-content"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let state = { sites: [], dates: [], comparison: null, tab: 'models', search: '' };
+
+// ── API ──────────────────────────────────────────
+async function api(url, opts = {}) {
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  return res.json();
+}
+
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast toast-' + type + ' show';
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Data loading ─────────────────────────────────
+async function loadSites() {
+  state.sites = await api('/api/sites');
+}
+
+async function loadDates() {
+  state.dates = await api('/api/dates');
+  const sel = document.getElementById('date-select');
+  sel.innerHTML = state.dates.length
+    ? state.dates.map(d => `<option value="${d}">${d}</option>`).join('')
+    : '<option value="">暂无数据</option>';
+}
+
+async function loadComparison(d) {
+  if (!d) return;
+  state.comparison = await api('/api/comparison?date=' + d);
+  renderStatusBar();
+  renderTab();
+}
+
+async function init() {
+  await loadSites();
+  await loadDates();
+  if (state.dates.length) {
+    await loadComparison(state.dates[0]);
+  } else {
+    renderStatusBar();
+    renderTab();
+  }
+}
+
+// ── Actions ──────────────────────────────────────
+async function refreshAll() {
+  const btn = document.getElementById('btn-refresh');
+  btn.disabled = true;
+  btn.textContent = '刷新中...';
+  try {
+    const r = await api('/api/fetch', { method: 'POST' });
+    const ok = r.results.filter(x => x.success).length;
+    const fail = r.results.length - ok;
+    toast(`刷新完成: ${ok} 成功${fail ? ', ' + fail + ' 失败' : ''}`, fail ? 'error' : 'success');
+    await loadDates();
+    await loadSites();
+    if (state.dates.length) await loadComparison(state.dates[0]);
+  } catch (e) {
+    toast('刷新失败: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '刷新数据';
+  }
+}
+
+async function addSite() {
+  const name = document.getElementById('inp-name').value.trim();
+  const url = document.getElementById('inp-url').value.trim();
+  const primary = document.getElementById('inp-primary').checked;
+  if (!url) return toast('请填写站点URL', 'error');
+  const btn = document.querySelector('.site-form .btn-primary');
+  btn.disabled = true; btn.textContent = '添加中...';
+  try {
+    const r = await api('/api/sites', { method: 'POST', body: JSON.stringify({ name, url, is_primary: primary }) });
+    toast(r.message, r.success ? 'success' : 'error');
+    if (r.success) {
+      document.getElementById('inp-name').value = '';
+      document.getElementById('inp-url').value = '';
+      document.getElementById('inp-primary').checked = false;
+      await loadSites();
+      await loadDates();
+      if (state.dates.length) await loadComparison(state.dates[0]);
+      renderTab();
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = '添加';
+  }
+}
+
+async function deleteSite(id, name) {
+  if (!confirm(`确定删除站点「${name}」及其所有历史数据？`)) return;
+  await api('/api/sites/' + id, { method: 'DELETE' });
+  toast('已删除', 'success');
+  await loadSites();
+  await loadDates();
+  if (state.dates.length) await loadComparison(state.dates[0]);
+  renderTab();
+}
+
+async function setPrimary(id) {
+  await api('/api/sites/' + id + '/primary', { method: 'PUT' });
+  toast('已设为主站', 'success');
+  await loadSites();
+  if (state.dates.length) await loadComparison(document.getElementById('date-select').value);
+  renderTab();
+}
+
+async function fetchOne(id) {
+  toast('正在获取...', 'info');
+  const r = await api('/api/fetch/' + id, { method: 'POST' });
+  toast(r.success ? '获取成功' : '获取失败: ' + r.error, r.success ? 'success' : 'error');
+  await loadSites();
+  await loadDates();
+  if (state.dates.length) await loadComparison(document.getElementById('date-select').value || state.dates[0]);
+  renderTab();
+}
+
+// ── Rendering ────────────────────────────────────
+function renderStatusBar() {
+  const bar = document.getElementById('status-bar');
+  if (!state.comparison || !state.comparison.sites.length) {
+    bar.innerHTML = '';
+    return;
+  }
+  bar.innerHTML = state.comparison.sites.map(s => {
+    const ok = s.last_status === 1;
+    const cls = s.is_primary ? 'primary' : (ok ? 'ok' : 'err');
+    const icon = s.is_primary ? '&#9733; ' : '';
+    return `<span class="status-chip">
+      <span class="status-dot ${cls}"></span>
+      <span class="label">${icon}${esc(s.name)}</span>
+    </span>`;
+  }).join('');
+}
+
+function switchTab(tab, el) {
+  state.tab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderTab();
+}
+
+function renderTab() {
+  const ct = document.getElementById('tab-content');
+  if (state.tab === 'models') ct.innerHTML = renderModels();
+  else if (state.tab === 'groups') ct.innerHTML = renderGroups();
+  else ct.innerHTML = renderSiteManagement();
+}
+
+function renderModels() {
+  const c = state.comparison;
+  if (!c || !c.sites.length) return emptyState('请先在「站点管理」中添加站点，然后点击刷新数据');
+  if (!c.model_comparison.length) return emptyState('当前日期暂无数据，请点击刷新数据');
+
+  const sites = c.sites;
+  const primaryId = sites.find(s => s.is_primary)?.id?.toString();
+  let models = c.model_comparison;
+
+  const searchVal = state.search.toLowerCase();
+  if (searchVal) {
+    models = models.filter(m => m.model_name.toLowerCase().includes(searchVal));
+  }
+
+  let html = `<div class="card">
+    <div class="search-bar">
+      <input type="text" placeholder="搜索模型名称..." value="${esc(state.search)}" oninput="state.search=this.value;renderTab()">
+      <span class="count">共 ${models.length} 个模型</span>
+    </div>
+    <div class="table-wrap"><table>
+    <thead><tr><th>模型</th>`;
+  for (const s of sites) {
+    const icon = s.is_primary ? '&#9733; ' : '';
+    html += `<th>${icon}${esc(s.name)}</th>`;
+  }
+  html += '</tr></thead><tbody>';
+
+  for (const m of models) {
+    html += '<tr>';
+    html += `<td style="font-weight:500">${esc(m.model_name)}</td>`;
+    const primaryData = primaryId ? m.prices[primaryId] : null;
+
+    for (const s of sites) {
+      const d = m.prices[s.id.toString()];
+      if (!d) {
+        if (s.last_status === 0) {
+          html += `<td class="cell-warn">&#9888; 无法访问</td>`;
+        } else {
+          html += `<td class="cell-nodata">—</td>`;
+        }
+        continue;
+      }
+
+      let cls = '';
+      if (s.is_primary) {
+        cls = 'cell-primary';
+      } else if (primaryData && d.quota_type === primaryData.quota_type) {
+        if (d.quota_type === 1) {
+          if (d.model_price < primaryData.model_price) cls = 'cell-cheaper';
+          else if (d.model_price > primaryData.model_price) cls = 'cell-expensive';
+        } else {
+          const myCost = primaryData.model_ratio * (1 + primaryData.completion_ratio);
+          const theirCost = d.model_ratio * (1 + d.completion_ratio);
+          if (theirCost < myCost * 0.98) cls = 'cell-cheaper';
+          else if (theirCost > myCost * 1.02) cls = 'cell-expensive';
+        }
+      }
+
+      const tip = `输入倍率: ${d.model_ratio}\n输出倍率: x${d.completion_ratio}\n实际输出: ${round(d.model_ratio * d.completion_ratio)}\n缓存倍率: ${d.cache_ratio}\n写缓存倍率: ${d.create_cache_ratio || '—'}\n分组: ${(d.enable_groups||[]).join(', ') || '—'}\n标签: ${d.tags || '—'}\n供应商: ${d.vendor_name || '—'}`;
+
+      html += `<td class="${cls}"><div class="model-cell has-tip">`;
+      if (d.quota_type === 1) {
+        html += `<span class="main">$${d.model_price}/次</span>`;
+      } else {
+        html += `<span class="main">${d.model_ratio} / x${d.completion_ratio}</span>`;
+        html += `<span class="sub">输出=${round(d.model_ratio * d.completion_ratio)}</span>`;
+      }
+      html += `<span class="tip">${esc(tip)}</span></div></td>`;
+    }
+    html += '</tr>';
+  }
+
+  html += '</tbody></table></div></div>';
+
+  html += `<div class="card" style="padding:12px 20px;display:flex;gap:16px;font-size:12px;color:#6b7280;align-items:center">
+    <span>图例:</span>
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#eff6ff;border:1px solid #bfdbfe"></span> 主站</span>
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#fef2f2;border:1px solid #fecaca"></span> 比主站便宜</span>
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#f0fdf4;border:1px solid #bbf7d0"></span> 比主站贵</span>
+    <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#fffbeb;border:1px solid #fde68a"></span> 接口异常</span>
+  </div>`;
+  return html;
+}
+
+function renderGroups() {
+  const c = state.comparison;
+  if (!c || !c.sites.length) return emptyState('请先在「站点管理」中添加站点');
+  if (!c.group_comparison.length) return emptyState('当前日期暂无分组数据');
+
+  const sites = c.sites;
+  const primaryId = sites.find(s => s.is_primary)?.id?.toString();
+
+  let html = `<div class="card"><h2>分组倍率对比</h2>
+    <div class="table-wrap"><table>
+    <thead><tr><th>分组</th>`;
+  for (const s of sites) {
+    const icon = s.is_primary ? '&#9733; ' : '';
+    html += `<th>${icon}${esc(s.name)}</th>`;
+  }
+  html += '</tr></thead><tbody>';
+
+  for (const g of c.group_comparison) {
+    html += '<tr>';
+    html += `<td style="font-weight:500">${esc(g.group_name)}</td>`;
+    const primaryVal = primaryId ? g.ratios[primaryId] : null;
+
+    for (const s of sites) {
+      const val = g.ratios[s.id.toString()];
+      if (val == null) {
+        html += `<td class="cell-nodata">—</td>`;
+        continue;
+      }
+      let cls = '';
+      if (s.is_primary) {
+        cls = 'cell-primary';
+      } else if (primaryVal != null) {
+        if (val < primaryVal * 0.98) cls = 'cell-cheaper';
+        else if (val > primaryVal * 1.02) cls = 'cell-expensive';
+      }
+      html += `<td class="${cls}">${val}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+function renderSiteManagement() {
+  let html = `<div class="card"><h2>站点管理</h2>
+    <div class="site-form">
+      <input type="text" id="inp-name" placeholder="名称 (留空自动获取)" style="width:160px">
+      <input type="text" id="inp-url" placeholder="站点URL (如 https://api.example.com)" style="flex:1;min-width:250px">
+      <label><input type="checkbox" id="inp-primary"> 设为主站</label>
+      <button class="btn btn-primary" onclick="addSite()">添加</button>
+    </div>`;
+
+  if (!state.sites.length) {
+    html += '<div class="empty"><h3>暂无站点</h3><p>添加你的站点和同行站点开始对比</p></div>';
+  } else {
+    html += '<div class="site-list">';
+    for (const s of state.sites) {
+      const statusBadge = s.last_status === 1
+        ? '<span class="badge badge-ok">正常</span>'
+        : s.last_status === 0
+        ? `<span class="badge badge-err" title="${esc(s.last_error || '')}">${esc(s.last_error || '异常')}</span>`
+        : '<span class="badge" style="background:#f3f4f6;color:#9ca3af">未获取</span>';
+
+      html += `<div class="site-item">
+        <span class="name">${esc(s.name)}</span>
+        <span class="url">${esc(s.url)}</span>
+        ${s.is_primary ? '<span class="badge badge-primary">&#9733; 主站</span>' : ''}
+        ${statusBadge}
+        ${s.last_success ? `<span style="font-size:11px;color:#9ca3af">更新: ${s.last_success}</span>` : ''}
+        <span class="actions">
+          <button class="btn btn-sm btn-primary" onclick="fetchOne(${s.id})">获取</button>
+          ${!s.is_primary ? `<button class="btn btn-sm" style="background:#e5e7eb" onclick="setPrimary(${s.id})">设主站</button>` : ''}
+          <button class="btn btn-sm btn-danger" onclick="deleteSite(${s.id},'${esc(s.name)}')">删除</button>
+        </span>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function emptyState(msg) {
+  return `<div class="card"><div class="empty"><h3>${msg}</h3></div></div>`;
+}
+
+// ── Utils ────────────────────────────────────────
+function esc(s) {
+  if (s == null) return '';
+  const d = document.createElement('div');
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+function round(n) { return Math.round(n * 1000) / 1000; }
+
+// ── Init ─────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

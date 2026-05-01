@@ -1,0 +1,13 @@
+services:
+  monitor:
+    build: .
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./data:/data
+    environment:
+      - TZ=Asia/Shanghai
+      - FETCH_HOUR=8
+      - FETCH_MINUTE=0
+      - REQUEST_TIMEOUT=15
+    restart: unless-stopped
